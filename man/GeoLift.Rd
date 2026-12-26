@@ -86,13 +86,18 @@ time-stamps. }
 effects in the model. Set to TRUE by default.}
 
 \item{ConfidenceIntervals}{A logic flag indicating whether to estimate confidence intervals.
-Set to FALSE by default.}
+Set to FALSE by default. A bound of \code{-Inf} or \code{Inf} means that the data don't limit
+the interval on that side.}
 
 \item{method}{A string indicating the method used to calculate the
 aggregate ATT Confidence Intervals.
 \describe{
 \item{"conformal":}{ Conformal Inference. Defualt.}
 \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
+\item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+that is as long as the test (exclusively for stat_test = "Total"). Needs a
+pre-treatment period at least 3 times as long as the test. The p-value
+is then that of the matching t-test, instead of conformal.}
 }}
 
 \item{grid_size}{Number of grid points to use when inverting the hypothesis
@@ -157,6 +162,8 @@ GeoLift object that contains:
 \item{"ConfidenceIntervals":}{ Flag indicating whether CI will be included.}
 \item{"lower_bound":}{ Lower confidence interval.}
 \item{"upper_bound":}{ Upper confidence interval.}
+\item{"block_placebo":}{ With method = "block_placebo": the placebo effects, their
+root mean square (rms) and the degrees of freedom (df) behind the interval.}
 }
 
 GeoLift summary object that contains:

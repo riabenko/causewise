@@ -147,12 +147,17 @@ ASCMExecution <- function(
 #' @param fixed_effects A logic flag indicating whether to include unit fixed
 #' effects in the model. Set to TRUE by default.
 #' @param ConfidenceIntervals A logic flag indicating whether to estimate confidence intervals.
-#' Set to FALSE by default.
+#' Set to FALSE by default. A bound of `-Inf` or `Inf` means that the data don't limit
+#' the interval on that side.
 #' @param method A string indicating the method used to calculate the
 #' aggregate ATT Confidence Intervals.
 #' \describe{
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
+#'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+#'          that is as long as the test (exclusively for stat_test = "Total"). Needs a
+#'          pre-treatment period at least 3 times as long as the test. The p-value
+#'          is then that of the matching t-test, instead of conformal.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference. Set to 250 by default.
@@ -187,6 +192,8 @@ ASCMExecution <- function(
 #'          \item{"ConfidenceIntervals":}{ Flag indicating whether CI will be included.}
 #'          \item{"lower_bound":}{ Lower confidence interval.}
 #'          \item{"upper_bound":}{ Upper confidence interval.}
+#'          \item{"block_placebo":}{ With method = "block_placebo": the placebo effects, their
+#'          root mean square (rms) and the degrees of freedom (df) behind the interval.}
 #'          }
 #'
 #' @order 1
@@ -224,6 +231,13 @@ GeoLift <- function(Y_id = "Y",
                     stat_test = "Total",
                     conformal_type = "iid",
                     ns = 1000) {
+  use_block_placebo <- ConfidenceIntervals && tolower(method) == "block_placebo"
+  if (use_block_placebo) {
+    if (tolower(stat_test) != "total") {
+      stop("method = \"block_placebo\" is two-sided: use it with stat_test = \"Total\".")
+    }
+    check_block_placebo(treatment_start_time - 1, treatment_end_time - treatment_start_time + 1)
+  }
   if (tolower(model) == "best") {
     model <- select_best_model(
       data = data,
@@ -287,9 +301,12 @@ GeoLift <- function(Y_id = "Y",
   # Confidence Intervals
   if (ConfidenceIntervals == FALSE) {
     ci <- c(NA, NA)
+  } else if (use_block_placebo) {
+    placebo <- block_placebo(augsyn, alpha)
+    ci <- placebo$ci
   } else if (ConfidenceIntervals == TRUE) {
     if (!(tolower(method) %in% c("conformal", "jackknife+"))) {
-      stop("method must be one of {'conformal', 'jackknife+'}")
+      stop("method must be one of {'conformal', 'jackknife+', 'block_placebo'}")
     } else {
       if (tolower(stat_test) != "total") {
         method <- "conformal" # jackknife+ is exclusively for "Total"
@@ -303,7 +320,13 @@ GeoLift <- function(Y_id = "Y",
         method = tolower(method),
         grid_size = grid_size,
         conformal_type = conformal_type,
-        ns = ns
+        ns = ns,
+        # A one-sided test never rejects effects on its open side
+        extend_sides = switch(tolower(stat_test),
+          total = c("lower", "upper"),
+          positive = "lower",
+          negative = "upper"
+        )
       )
     }
   }
@@ -337,7 +360,7 @@ GeoLift <- function(Y_id = "Y",
     inference_df <- inference_df %>% dplyr::add_row(
       ATT = mean,
       Perc.Lift = 100 * round(lift, 3),
-      pvalue = sum_augsyn$average_att$p_val,
+      pvalue = if (use_block_placebo) placebo$p_value else sum_augsyn$average_att$p_val,
       Lower.Conf.Int = ci[1],
       Upper.Conf.Int = ci[2]
     )
@@ -366,6 +389,10 @@ GeoLift <- function(Y_id = "Y",
     ),
     "stat_test" = stat_test
   )
+
+  if (use_block_placebo) {
+    res$block_placebo <- placebo[c("placebo_effects", "rms", "df")]
+  }
 
   class(res) <- c("GeoLift", class(res))
 
@@ -746,12 +773,20 @@ print.summary.GeoLift <- function(x, ...) {
 #' \describe{
 #'          \item{"conformal":}{ Conformal Inference.}
 #'          \item{"jackknife+":}{ Jackknife+.}
+#'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+#'          that is as long as the test. Always two-sided; `stat_func` is not used.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference.
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
 #' distributed or "block" for moving block permutations. Set to "iid" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
+#' @param extend_sides Sides on which the search for the ends of a conformal interval goes on
+#' if the outermost effect of the grid is not rejected: "lower", "upper", both (default) or
+#' `NULL`. The search stops 50 times the typical daily effect (root mean square) away from
+#' the estimate; an end that is not found by then is `-Inf` or `Inf`. For a one-sided
+#' `stat_func`, use only the side it can reject: "lower" for a positive and "upper" for a
+#' negative test.
 #'
 #' @return List the Confidence Interval for the specified alpha.
 #'
@@ -774,7 +809,8 @@ ConfIntervals <- function(augsynth,
                           method,
                           grid_size,
                           conformal_type,
-                          ns) {
+                          ns,
+                          extend_sides = c("lower", "upper")) {
   ci <- c(NA, NA)
 
   if (method == "jackknife+") {
@@ -784,6 +820,8 @@ ConfIntervals <- function(augsynth,
     )
     ci[1] <- sum_aux$average_att$lower_bound
     ci[2] <- sum_aux$average_att$upper_bound
+  } else if (method == "block_placebo") {
+    ci <- block_placebo(augsynth, alpha)$ci
   } else {
     # Prepare data
     wide_data <- augsynth$data
@@ -808,21 +846,24 @@ ConfIntervals <- function(augsynth,
     grid <- c(0, grid) # Adding 0 to the grid for null troubleshooting
 
     # Calculate p-values for the grid
-    pvalues <- sapply(
-      grid,
-      function(null) {
-        compute_permute_pval(
-          wide_data = new_wide_data,
-          ascm = augsynth,
-          h0 = null,
-          post_length = post_length,
-          type = conformal_type,
-          q = 1,
-          ns = ns,
-          stat_func = stat_func
-        )
-      }
-    )
+    p_at <- function(null) {
+      compute_permute_pval(
+        wide_data = new_wide_data,
+        ascm = augsynth,
+        h0 = null,
+        post_length = post_length,
+        type = conformal_type,
+        q = 1,
+        ns = ns,
+        stat_func = stat_func
+      )
+    }
+    pvalues <- sapply(grid, p_at)
+
+    # Search further if the interval reaches the edge of the grid
+    search <- extend_search(grid, pvalues, mean(post_att), post_sd, alpha, p_at, extend_sides)
+    grid <- search$effects
+    pvalues <- search$pvalues
 
     ci <- c(
       suppressWarnings(min(grid[pvalues >= alpha])),

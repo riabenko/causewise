@@ -529,6 +529,9 @@ print.MultiCellPower <- function(x, ...) {
 #' \describe{
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
+#'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+#'          that is as long as the test (exclusively for stat_test = "Total"). Needs a
+#'          pre-treatment period at least 3 times as long as the test.}
 #'          }
 #' @param stat_test A string indicating the test statistic.
 #' \describe{
@@ -591,8 +594,8 @@ MultiCellWinner <- function(multicell_power_obj,
   }
 
   # Check method
-  if (!(tolower(method) %in% c("conformal", "jackknife+"))) {
-    stop("\nPlease specify a valid method test ('conformal', 'jackknife+').")
+  if (!(tolower(method) %in% c("conformal", "jackknife+", "block_placebo"))) {
+    stop("\nPlease specify a valid method test ('conformal', 'jackknife+', 'block_placebo').")
   }
 
   # Check stat_test
@@ -801,6 +804,9 @@ print.MultiCellWinner <- function(x, ...) {
 #' \describe{
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
+#'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+#'          that is as long as the test (exclusively for stat_test = "Total"). Needs a
+#'          pre-treatment period at least 3 times as long as the test.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference. Set to 250 by default.

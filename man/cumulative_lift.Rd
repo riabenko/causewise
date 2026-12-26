@@ -66,6 +66,10 @@ aggregate ATT Confidence Intervals.
 \describe{
 \item{"conformal":}{ Conformal Inference. Defualt.}
 \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
+\item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+that is as long as the test (exclusively for stat_test = "Total"). Needs a
+pre-treatment period at least 3 times as long as the test. The p-value
+is then that of the matching t-test, instead of conformal.}
 }}
 
 \item{grid_size}{Number of grid points to use when inverting the hypothesis

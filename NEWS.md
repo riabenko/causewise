@@ -1,5 +1,20 @@
-# causewise (development version)
+# geoliftlocal 3.0.1.9000
 
+Local build of causewise 3.0.1 (commit e8155fdd) under its own name, so that
+both can be installed. Differences from causewise 3.0.1:
+
+* GeoLift(), GeoLiftMultiCell(), MultiCellWinner(), cumulative_lift(),
+  cumulative_value.plot() and ConfIntervals() accept
+  `method = "block_placebo"`: an interval from placebo tests on every
+  pre-treatment stretch as long as the test. GeoLift() then also reports the
+  matching p-value and returns the placebo effects.
+* Conformal intervals no longer end where the search for their ends stops
+  (6 times the root mean square of the daily effects). The search goes on until
+  an effect is rejected, up to 50 times; if none is, that end is `-Inf` or
+  `Inf`. With a one-sided `stat_test`, only the side that the test can reject is
+  searched further.
+* The ridge penalty is chosen faster, with the same formula and result: one
+  matrix decomposition per left-out period instead of one inversion per penalty.
 * GeoLiftMarketSelection() now ranks test markets with higher power first.
   Power was ranked in ascending order, so among markets that passed the 0.8
   threshold, lower power improved the rank. Rankings can change when

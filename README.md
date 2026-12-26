@@ -1,73 +1,39 @@
-# causewise
+# geoliftlocal
 
-[![Project Status: Active – The project has reached a stable, usable state and is being actively developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+A local build of [causewise](https://github.com/causewise/causewise) 3.0.1, the
+continuation of GeoLift, with a few changes built in:
 
-**Geo-experimentation and incrementality measurement, from the creator of GeoLift.**
+- a faster choice of the ridge penalty, with the same results
+- conformal intervals that don't end where the search for their ends stops
+- block placebo intervals: `method = "block_placebo"`
+- markets with higher power rank first in `GeoLiftMarketSelection()`
 
-causewise is an end-to-end solution to design geo-experiments and measure the
-true incremental effect (lift) of marketing campaigns. It helps you choose test
-markets with data-driven power analysis, and then estimates the lift, its
-uncertainty, and its return on investment once the test is over.
-
-causewise is the continuation of [GeoLift](https://github.com/facebookincubator/GeoLift-Legacy),
-the open-source geo-experimentation package I created at Meta. Meta has moved
-GeoLift to a legacy repository, so its development continues here, with fixes
-for current versions of R and its packages and a roadmap of new methods.
-
-## Coming from GeoLift?
-
-causewise keeps GeoLift's functions, arguments, and example datasets, so
-existing code keeps working. Replace
+Details are in [NEWS.md](NEWS.md). It has its own name, so it can be installed
+beside causewise and GeoLift. Load only one of them per R session, because their
+functions have the same names.
 
 ```r
-library(GeoLift)
+library(geoliftlocal)
+
+lift <- GeoLift(
+  Y_id = "Y", data = geo_data, locations = c("chicago", "portland"),
+  treatment_start_time = 91, treatment_end_time = 105,
+  model = "Ridge", alpha = 0.05,
+  ConfidenceIntervals = TRUE, method = "block_placebo"
+)
 ```
 
-with
+To install it again after a change, run this in the folder that contains
+`geoliftlocal`:
 
-```r
-library(causewise)
+```bash
+R CMD INSTALL geoliftlocal
 ```
 
-and everything else in your script stays the same (`GeoDataRead()`,
-`GeoLiftMarketSelection()`, `GeoLift()`, `GeoPlot()`, and so on).
-
-causewise also fixes errors that GeoLift users hit with recent versions of
-R, dplyr, and tibble, including the "Tibble columns must have compatible sizes"
-error when analyzing tests with more than one treatment location.
-
-## Installation
-
-causewise requires R 4.0.0 or newer. Install it from GitHub:
-
-```r
-install.packages("remotes")
-remotes::install_github("causewise/causewise")
-```
-
-## Documentation
-
-Full documentation, including a reference for every function, is at
-**[causewise.dev](https://causewise.dev)**.
-
-- [Walkthrough](https://causewise.dev/articles/GeoLift_Walkthrough.html)
-- [Multi-cell walkthrough](https://causewise.dev/articles/GeoLift_MultiCell_Walkthrough.html)
-- [Incorporating Commuting Zones](https://causewise.dev/articles/Incorporating_CommutingZones.html)
-
-## Contact
-
-- Arturo Esquerra, creator and maintainer: aesquerrac@gmail.com
-- Please report bugs and request features in the [issue tracker](https://github.com/causewise/causewise/issues).
+causewise's own documentation is at [causewise.dev](https://causewise.dev).
 
 ## License and attribution
 
-causewise is MIT licensed; see the [license](https://causewise.dev/LICENSE.html).
-
-causewise is based on GeoLift, © Meta Platforms, Inc. and its affiliates,
-released under the MIT license. The original copyright notice is retained in
-the source code as the license requires.
-
-causewise is an independent project. It is not affiliated with, sponsored by,
-or endorsed by Meta Platforms, Inc. "GeoLift" is used here only to describe the
-project's origin and compatibility.
+MIT, like causewise and GeoLift (© Meta Platforms, Inc. and its affiliates). The
+original copyright notices are kept in the source code and in `inst/COPYRIGHTS`.
+This is not an official version of either package.

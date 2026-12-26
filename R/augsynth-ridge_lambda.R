@@ -42,14 +42,20 @@ get_lambda_errors <- function(lambdas, X_c, X_t, synth_data, trt, holdout_length
       syn <- rep(1/sum(trt==0), sum(trt==0))
     }
 
+    # With the singular value decomposition X_0 = U D V', the ridge weights
+    #   X_0 (X_0' X_0 + lambda I)^{-1} (X_1 - X_0' syn)
+    # are U diag(d / (d^2 + lambda)) V' (X_1 - X_0' syn), so a single
+    # decomposition per holdout period serves every lambda
+    X_0_svd <- svd(X_0)
+    d <- X_0_svd$d
+    imbalance <- crossprod(X_0_svd$v, X_1 - crossprod(X_0, syn))
+    X_0v_u <- crossprod(X_0v, X_0_svd$u)
+    scm_error <- X_1v - crossprod(X_0v, syn)
+
     for (j in 1:length(lambdas)) {
-      ridge_weights <- t(X_1 - t(X_0) %*% syn) %*% solve(t(X_0) %*% X_0 + lambdas[j] * diag(ncol(X_0))) %*% t(X_0)
-      aug_weights <- syn + t(ridge_weights)
-      error <- X_1v - t(X_0v) %*% aug_weights
+      error <- scm_error - X_0v_u %*% (d / (d ^ 2 + lambdas[j]) * imbalance)
       # take sum of errors across the holdout time periods
-      error <- sum(error ^ 2)
-      errors[i, j] <-  error
-      # lambda_errors[j] <- lambda_errors[j] + error
+      errors[i, j] <- sum(error ^ 2)
     }
   }
   lambda_errors <- apply(errors, 2, mean)

@@ -13,7 +13,8 @@ ConfIntervals(
   method,
   grid_size,
   conformal_type,
-  ns
+  ns,
+  extend_sides = c("lower", "upper")
 )
 }
 \arguments{
@@ -32,6 +33,8 @@ aggregate ATT Confidence Intervals.
 \describe{
 \item{"conformal":}{ Conformal Inference.}
 \item{"jackknife+":}{ Jackknife+.}
+\item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
+that is as long as the test. Always two-sided; \code{stat_func} is not used.}
 }}
 
 \item{grid_size}{Number of grid points to use when inverting the hypothesis
@@ -41,6 +44,13 @@ test for Conformal Inference.}
 distributed or "block" for moving block permutations. Set to "iid" by default.}
 
 \item{ns}{Number of resamples for "iid" permutations if \verb{conformal_type = "iid}. Set to 1000 by default.}
+
+\item{extend_sides}{Sides on which the search for the ends of a conformal interval goes on
+if the outermost effect of the grid is not rejected: "lower", "upper", both (default) or
+\code{NULL}. The search stops 50 times the typical daily effect (root mean square) away from
+the estimate; an end that is not found by then is \code{-Inf} or \code{Inf}. For a one-sided
+\code{stat_func}, use only the side it can reject: "lower" for a positive and "upper" for a
+negative test.}
 }
 \value{
 List the Confidence Interval for the specified alpha.
