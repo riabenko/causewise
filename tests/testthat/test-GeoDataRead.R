@@ -9,7 +9,7 @@ test_that("GeoDataRead builds a complete location x time panel", {
 
 test_that("GeoDataRead accepts custom column names", {
   # dplyr >= 1.0 broke rename() calls that passed column names as variables.
-  data("GeoLift_PreTest", package = "causewise", envir = environment())
+  data("GeoLift_PreTest", package = "geoliftlocal", envir = environment())
   renamed <- GeoLift_PreTest
   names(renamed)[names(renamed) == "date"] <- "fecha"
   names(renamed)[names(renamed) == "location"] <- "ciudad"

@@ -34,10 +34,10 @@ This vignette shows both with the example data that ships with causewise. The
 covers every option in detail.
 
 causewise continues the GeoLift package. If you have GeoLift code, replace
-`library(GeoLift)` with `library(causewise)` and it will keep working.
+`library(GeoLift)` with `library(geoliftlocal)` and it will keep working.
 
 ```{r setup}
-library(causewise)
+library(geoliftlocal)
 ```
 
 ## Read the data

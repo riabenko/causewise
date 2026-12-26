@@ -45,7 +45,7 @@ remotes::install_github("causewise/causewise")
 ```
 
 ```{r libraries, results="hide", warning=F, message=F}
-library(causewise)
+library(geoliftlocal)
 library(gridExtra)
 library(ggplot2)
 ```

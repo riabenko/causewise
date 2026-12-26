@@ -1,4 +1,4 @@
 library(testthat)
-library(causewise)
+library(geoliftlocal)
 
-test_check("causewise")
+test_check("geoliftlocal")

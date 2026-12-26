@@ -2,17 +2,17 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-#' causewise: Geo-Experimentation and Incrementality Measurement
+#' geoliftlocal: Geo-Experimentation and Incrementality Measurement
 #'
-#' @description causewise is an end-to-end geo-experimentation package to
+#' @description geoliftlocal is a local build of causewise, an end-to-end geo-experimentation package to
 #' design tests (market selection and power analysis) and measure the true
 #' incremental effect (lift) of marketing campaigns. It continues the GeoLift
 #' package, created by the same author, and keeps its function names so that
 #' existing GeoLift code runs after replacing `library(GeoLift)` with
-#' `library(causewise)`. causewise is not affiliated with or endorsed by Meta.
+#' `library(geoliftlocal)`. causewise is not affiliated with or endorsed by Meta.
 #' @keywords internal
-#' @name causewise-package
-#' @aliases causewise
+#' @name geoliftlocal-package
+#' @aliases geoliftlocal
 #' @import dplyr
 #' @import tidyr
 #' @importFrom doParallel registerDoParallel

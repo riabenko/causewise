@@ -27,7 +27,7 @@ If you reached this section, it likely means that you were able to successfully 
 From the Walkthrough example, we conducted a localized experiment in two locations (Chicago and Portland) for a period of 15 days. By using the GeoLift package, we were able to easily estimate the ATT of our marketing efforts on the two regions:
 
 ```{r GeoLift_Output}
-library(causewise)
+library(geoliftlocal)
 library(ggplot2)
 data(GeoLift_Test)
 
@@ -192,7 +192,7 @@ new_geo_data$D <- as.integer(is_treated_unit)
 
 
 # 3) Train a new Augmented Synthetic Control Model (though it could be any Synthetic Control, Difference-in-Differences, or Factor/Matrix Completion model) based on the new data. I.E. on a data
-synthetic_control_model <- causewise:::augsynth(
+synthetic_control_model <- geoliftlocal:::augsynth(
     form = as.formula("Y ~ D"),
     unit = location,
     time = time,
@@ -238,7 +238,7 @@ get_p_value = function(h0){
   new_geo_data$Y[(new_geo_data$time == day_of_interest) & (GeoTestData_Test$location %in% treated_locations)] <- new_geo_data$Y[(new_geo_data$time == day_of_interest) & (GeoTestData_Test$location %in% treated_locations)] - h0
   
   synthetic_control_model <- suppressMessages(
-      causewise:::augsynth(
+      geoliftlocal:::augsynth(
       form = as.formula("Y ~ D"),
       unit = location,
       time = time,
@@ -313,7 +313,7 @@ train_augmented_synthetic_control = function(geo_data, treatment_start_date){
   
   # 2) We train another Augmented Synthetic Control Model 
   model <- suppressMessages(
-    causewise:::augsynth(
+    geoliftlocal:::augsynth(
       form = as.formula("Y ~ D"),
       unit = location,
       time = time,

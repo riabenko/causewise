@@ -4,8 +4,8 @@
 
 .onAttach <- function(libname, pkgname) {
   packageStartupMessage(
-    "causewise ", utils::packageVersion(pkgname),
-    ": the continuation of GeoLift by its original author. ",
-    "Not affiliated with or endorsed by Meta."
+    pkgname, " ", utils::packageVersion(pkgname),
+    ": a local build of causewise 3.0.1 (GeoLift) with extra fixes, see ",
+    "news(package = \"", pkgname, "\")."
   )
 }

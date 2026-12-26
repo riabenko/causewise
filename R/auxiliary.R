@@ -73,7 +73,7 @@ fn_treatment <- function(df,
 #' `r lifecycle::badge("stable")`
 #'
 #' This function builds the cluster and imports the necessary packages
-#' to run causewise: causewise itself, dplyr and tidyr.
+#' to run geoliftlocal: geoliftlocal itself, dplyr and tidyr.
 #'
 #' @param parallel_setup A string indicating parallel workers set-up.
 #' Can be "sequential" or "parallel".
@@ -100,7 +100,7 @@ build_cluster <- function(parallel_setup) {
 
   message("Importing functions into cluster.")
   parallel::clusterCall(cl, function() {
-    loadNamespace("causewise")
+    loadNamespace("geoliftlocal")
   })
 
   parallel::clusterCall(cl, function() {
