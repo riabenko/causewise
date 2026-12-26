@@ -530,8 +530,9 @@ print.MultiCellPower <- function(x, ...) {
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
 #'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-#'          that is as long as the test (exclusively for stat_test = "Total"). Needs a
-#'          pre-treatment period at least 3 times as long as the test.}
+#'          that is as long as the test. Needs a pre-treatment period at least 3 times as
+#'          long as the test. With a one-sided stat_test the intervals are infinite on one
+#'          side, so it can't declare a winner.}
 #'          }
 #' @param stat_test A string indicating the test statistic.
 #' \describe{
@@ -601,6 +602,9 @@ MultiCellWinner <- function(multicell_power_obj,
   # Check stat_test
   if (!(stat_test %in% c("Total", "Negative", "Positive"))) {
     stop("\nEnter a valid stat_test ('Total', 'Negative', 'Positive').")
+  }
+  if (tolower(method) == "block_placebo" && stat_test != "Total") {
+    stop("\nOne-sided block placebo intervals are infinite on one side, so no winner can be found. Use stat_test = 'Total'.")
   }
 
   # Set variables
@@ -805,8 +809,9 @@ print.MultiCellWinner <- function(x, ...) {
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
 #'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-#'          that is as long as the test (exclusively for stat_test = "Total"). Needs a
-#'          pre-treatment period at least 3 times as long as the test.}
+#'          that is as long as the test. Needs a pre-treatment period at least 3 times as
+#'          long as the test. With a one-sided stat_test the intervals are infinite on one
+#'          side, so it can't declare a winner.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference. Set to 250 by default.
@@ -893,6 +898,10 @@ GeoLiftMultiCell <- function(Y_id = "Y",
   # Check stat_test
   if (!(stat_test %in% c("Total", "Negative", "Positive"))) {
     stop("\nEnter a valid stat_test ('Total', 'Negative', 'Positive').")
+  }
+
+  if (winner_declaration && ConfidenceIntervals && tolower(method) == "block_placebo" && stat_test != "Total") {
+    warning("One-sided block placebo intervals are infinite on one side, so no winner can be declared. Use stat_test = 'Total' to compare cells.", call. = FALSE)
   }
 
   k <- length(locations)

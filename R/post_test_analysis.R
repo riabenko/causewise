@@ -155,8 +155,8 @@ ASCMExecution <- function(
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
 #'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-#'          that is as long as the test (exclusively for stat_test = "Total"). Needs a
-#'          pre-treatment period at least 3 times as long as the test. The p-value
+#'          that is as long as the test. Needs a pre-treatment period at least 3 times as
+#'          long as the test. With a one-sided stat_test, the interval is infinite on one side. The p-value
 #'          is then that of the matching t-test, instead of conformal.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
@@ -233,9 +233,6 @@ GeoLift <- function(Y_id = "Y",
                     ns = 1000) {
   use_block_placebo <- ConfidenceIntervals && tolower(method) == "block_placebo"
   if (use_block_placebo) {
-    if (tolower(stat_test) != "total") {
-      stop("method = \"block_placebo\" is two-sided: use it with stat_test = \"Total\".")
-    }
     check_block_placebo(treatment_start_time - 1, treatment_end_time - treatment_start_time + 1)
   }
   if (tolower(model) == "best") {
@@ -290,6 +287,12 @@ GeoLift <- function(Y_id = "Y",
     side_of_test = side_of_test,
     alternative_hypothesis = alternative_hypothesis
   )
+  # Sides on which the test can reject an effect
+  sides <- switch(tolower(stat_test),
+    total = c("lower", "upper"),
+    positive = "lower",
+    negative = "upper"
+  )
 
   sum_augsyn <- summary(augsyn,
     alpha = alpha,
@@ -302,7 +305,7 @@ GeoLift <- function(Y_id = "Y",
   if (ConfidenceIntervals == FALSE) {
     ci <- c(NA, NA)
   } else if (use_block_placebo) {
-    placebo <- block_placebo(augsyn, alpha)
+    placebo <- block_placebo(augsyn, alpha, sides)
     ci <- placebo$ci
   } else if (ConfidenceIntervals == TRUE) {
     if (!(tolower(method) %in% c("conformal", "jackknife+"))) {
@@ -322,11 +325,7 @@ GeoLift <- function(Y_id = "Y",
         conformal_type = conformal_type,
         ns = ns,
         # A one-sided test never rejects effects on its open side
-        extend_sides = switch(tolower(stat_test),
-          total = c("lower", "upper"),
-          positive = "lower",
-          negative = "upper"
-        )
+        sides = sides
       )
     }
   }
@@ -774,19 +773,19 @@ print.summary.GeoLift <- function(x, ...) {
 #'          \item{"conformal":}{ Conformal Inference.}
 #'          \item{"jackknife+":}{ Jackknife+.}
 #'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-#'          that is as long as the test. Always two-sided; `stat_func` is not used.}
+#'          that is as long as the test. Uses `sides` instead of `stat_func`.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference.
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
 #' distributed or "block" for moving block permutations. Set to "iid" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
-#' @param extend_sides Sides on which the search for the ends of a conformal interval goes on
-#' if the outermost effect of the grid is not rejected: "lower", "upper", both (default) or
-#' `NULL`. The search stops 50 times the typical daily effect (root mean square) away from
-#' the estimate; an end that is not found by then is `-Inf` or `Inf`. For a one-sided
-#' `stat_func`, use only the side it can reject: "lower" for a positive and "upper" for a
-#' negative test.
+#' @param sides Sides on which the test can reject an effect: "lower" for a positive test,
+#' "upper" for a negative one, both (default) for a two-sided one. A block placebo interval
+#' is infinite on the other side. For a conformal interval, the search for its ends goes on,
+#' on these sides, if the outermost effect of the grid is not rejected. It stops 50 times the
+#' typical daily effect (root mean square) away from the estimate; an end that is not found
+#' by then is `-Inf` or `Inf`.
 #'
 #' @return List the Confidence Interval for the specified alpha.
 #'
@@ -810,7 +809,7 @@ ConfIntervals <- function(augsynth,
                           grid_size,
                           conformal_type,
                           ns,
-                          extend_sides = c("lower", "upper")) {
+                          sides = c("lower", "upper")) {
   ci <- c(NA, NA)
 
   if (method == "jackknife+") {
@@ -821,7 +820,7 @@ ConfIntervals <- function(augsynth,
     ci[1] <- sum_aux$average_att$lower_bound
     ci[2] <- sum_aux$average_att$upper_bound
   } else if (method == "block_placebo") {
-    ci <- block_placebo(augsynth, alpha)$ci
+    ci <- block_placebo(augsynth, alpha, sides)$ci
   } else {
     # Prepare data
     wide_data <- augsynth$data
@@ -861,7 +860,7 @@ ConfIntervals <- function(augsynth,
     pvalues <- sapply(grid, p_at)
 
     # Search further if the interval reaches the edge of the grid
-    search <- extend_search(grid, pvalues, mean(post_att), post_sd, alpha, p_at, extend_sides)
+    search <- extend_search(grid, pvalues, mean(post_att), post_sd, alpha, p_at, sides)
     grid <- search$effects
     pvalues <- search$pvalues
 

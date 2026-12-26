@@ -10,14 +10,18 @@
 #   ATT +/- qt(1 - alpha / 2, df) * RMS(placebo effects)
 #   df = floor(pre-treatment days / test days) - 1
 # where df + 1 is the number of separate test-length stretches that fit in the
-# pre-treatment period. The p-value is that of the matching two-sided t-test.
+# pre-treatment period. The p-value is that of the matching t-test. A one-sided
+# interval uses qt(1 - alpha, df) and is infinite on the other side.
 #
 # @param ascm Fitted `augsynth` object
 # @param alpha Significance level
+# @param sides Sides on which the interval has an end: "lower" for a positive
+#   test, "upper" for a negative one, both for a two-sided one
 # @return List with the interval, p-value, degrees of freedom, RMS and the
 #   placebo effects (one per first day of the held-out stretch)
 # @noRd
-block_placebo <- function(ascm, alpha) {
+block_placebo <- function(ascm, alpha, sides = c("lower", "upper")) {
+  stopifnot(length(sides) > 0, sides %in% c("lower", "upper"))
   wide <- ascm$data
   t0 <- ncol(wide$X)
   test_length <- ncol(wide$y)
@@ -45,9 +49,17 @@ block_placebo <- function(ascm, alpha) {
 
   att <- mean(predict(ascm, att = TRUE)[(t0 + 1):(t0 + test_length)])
   rms <- sqrt(mean(placebo_effects^2))
+  half <- stats::qt(1 - alpha / length(sides), df) * rms
   list(
-    ci = att + c(-1, 1) * stats::qt(1 - alpha / 2, df) * rms,
-    p_value = 2 * stats::pt(-abs(att) / rms, df),
+    ci = c(
+      if ("lower" %in% sides) att - half else -Inf,
+      if ("upper" %in% sides) att + half else Inf
+    ),
+    p_value = if (length(sides) == 2) {
+      2 * stats::pt(-abs(att) / rms, df)
+    } else {
+      stats::pt(if (sides == "lower") -att / rms else att / rms, df)
+    },
     df = df,
     rms = rms,
     placebo_effects = placebo_effects

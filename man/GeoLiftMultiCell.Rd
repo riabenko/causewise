@@ -93,8 +93,9 @@ aggregate ATT Confidence Intervals.
 \item{"conformal":}{ Conformal Inference. Defualt.}
 \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
 \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-that is as long as the test (exclusively for stat_test = "Total"). Needs a
-pre-treatment period at least 3 times as long as the test.}
+that is as long as the test. Needs a pre-treatment period at least 3 times as
+long as the test. With a one-sided stat_test the intervals are infinite on one
+side, so it can't declare a winner.}
 }}
 
 \item{grid_size}{Number of grid points to use when inverting the hypothesis

@@ -7,7 +7,9 @@ both can be installed. Differences from causewise 3.0.1:
   cumulative_value.plot() and ConfIntervals() accept
   `method = "block_placebo"`: an interval from placebo tests on every
   pre-treatment stretch as long as the test. GeoLift() then also reports the
-  matching p-value and returns the placebo effects.
+  matching p-value and returns the placebo effects. With a one-sided
+  `stat_test` the interval is infinite on one side, so it can't be used to
+  declare a multi-cell winner.
 * Conformal intervals no longer end where the search for their ends stops
   (6 times the root mean square of the daily effects). The search goes on until
   an effect is rejected, up to 50 times; if none is, that end is `-Inf` or

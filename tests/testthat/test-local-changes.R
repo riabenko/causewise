@@ -102,6 +102,28 @@ test_that("Block placebo matches separate fits with each stretch held out", {
   )
 })
 
+test_that("One-sided block placebo has one end and half the p-value", {
+  d <- read_test()
+  d <- d[d$time <= 45, ]
+  run <- function(stat_test, alpha) {
+    inference <- GeoLift(
+      data = d, locations = c("chicago", "portland"), treatment_start_time = 36,
+      treatment_end_time = 45, alpha = alpha, ns = 10, stat_test = stat_test,
+      ConfidenceIntervals = TRUE, method = "block_placebo"
+    )$inference
+    c(inference$Lower.Conf.Int, inference$Upper.Conf.Int, inference$pvalue, inference$ATT)
+  }
+  two_sided <- run("Total", 0.1)
+  positive <- run("Positive", 0.05)
+  negative <- run("Negative", 0.05)
+  expect_equal(positive[1:2], c(two_sided[1], Inf))
+  expect_equal(negative[1:2], c(-Inf, two_sided[2]))
+  # The estimate is negative here
+  expect_lt(two_sided[4], 0)
+  expect_equal(negative[3], two_sided[3] / 2)
+  expect_equal(positive[3], 1 - two_sided[3] / 2)
+})
+
 test_that("Block placebo refuses what it can't do", {
   d <- read_test()
   run <- function(start, ...) GeoLift(
@@ -109,7 +131,10 @@ test_that("Block placebo refuses what it can't do", {
     ConfidenceIntervals = TRUE, method = "block_placebo", ...
   )
   expect_error(run(75), "at least 3 times as long")
-  expect_error(run(91, stat_test = "Positive"), "two-sided")
+  expect_error(
+    MultiCellWinner(structure(list(), class = "MultiCellPower"), method = "block_placebo", stat_test = "Positive"),
+    "no winner"
+  )
 })
 
 test_that("Multi-cell tests accept block placebo", {
