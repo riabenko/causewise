@@ -2019,7 +2019,7 @@ GeoLiftMarketSelection <- function(data,
   resultsM <- as.data.frame(resultsM) %>%
     dplyr::mutate(
       rank_mde = dplyr::dense_rank(abs(EffectSize)),
-      rank_pvalue = dplyr::dense_rank(power),
+      rank_pvalue = dplyr::dense_rank(dplyr::desc(power)),
       rank_abszero = dplyr::dense_rank(abs_lift_in_zero)
     )
 

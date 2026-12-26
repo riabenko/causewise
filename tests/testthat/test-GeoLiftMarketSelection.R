@@ -23,3 +23,31 @@ test_that("GeoLiftMarketSelection returns ranked, well-formed markets", {
   on.exit(grDevices::dev.off(), add = TRUE)
   expect_no_error(plot(ms, market_ID = 1, print_summary = FALSE))
 })
+
+test_that("GeoLiftMarketSelection ranks higher power first", {
+  d <- read_pretest()
+  # Same MDE and lift error in both groups; only the share of significant
+  # simulations differs (5 of 6 vs. 6 of 6).
+  sims <- data.frame(
+    location = rep(c("atlanta, reno", "chicago, portland"), each = 6),
+    pvalue = c(0.5, rep(0.01, 11)),
+    duration = 10,
+    EffectSize = 0.1,
+    treatment_start = rep(76:81, 2),
+    Investment = 100,
+    cpic = 1,
+    ScaledL2Imbalance = 0.5,
+    att_estimator = 10,
+    detected_lift = 0.1
+  )
+  local_mocked_bindings(run_simulations = function(...) sims)
+
+  best <- suppressMessages(GeoLiftMarketSelection(
+    data = d, treatment_periods = 10, N = 2, effect_size = c(0, 0.1),
+    lookback_window = 6, parallel = FALSE, print = FALSE
+  ))$BestMarkets
+
+  expect_equal(best$location, c("chicago, portland", "atlanta, reno"))
+  expect_equal(best$Power, c(1, 5 / 6))
+  expect_equal(best$rank, c(1, 2))
+})

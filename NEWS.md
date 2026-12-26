@@ -1,3 +1,11 @@
+# causewise (development version)
+
+* GeoLiftMarketSelection() now ranks test markets with higher power first.
+  Power was ranked in ascending order, so among markets that passed the 0.8
+  threshold, lower power improved the rank. Rankings can change when
+  `lookback_window` is 6 or more; with smaller values every ranked market has
+  a power of 1.
+
 # causewise 3.0.1
 
 GeoLift is now causewise. This release continues GeoLift under a new name,
