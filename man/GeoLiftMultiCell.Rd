@@ -27,7 +27,8 @@ GeoLiftMultiCell(
   ns = 1000,
   winner_declaration = TRUE,
   geolift_type = "standard",
-  DailyConfidenceIntervals = TRUE
+  DailyConfidenceIntervals = TRUE,
+  scale_controls = FALSE
 )
 
 \method{print}{GeoLiftMultiCell}(x, ...)
@@ -131,6 +132,12 @@ from the treatment.}
 interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
 and plots show no daily bands, but the function can be much faster. The average effect
 and its p-value and confidence interval are still computed.}
+
+\item{scale_controls}{A logic flag indicating whether to rescale each control market
+to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+If the mix of controls is smaller or larger than the test markets, it misses part of
+the growth that they share and counts it as lift; rescaling removes this bias if markets
+grow by similar percentages. Covariates are not rescaled.}
 
 \item{x}{\code{GeoLiftMultiCell()}}
 

@@ -18,6 +18,12 @@ both can be installed. Differences from causewise 3.0.1:
 * GeoLift() and GeoLiftMultiCell() have a new argument,
   `DailyConfidenceIntervals`, TRUE by default. FALSE skips the interval and
   p-value of each day, which saves time.
+* GeoLift(), GeoLiftMultiCell() and ASCMExecution() have a new argument,
+  `scale_controls`, FALSE by default. TRUE rescales each control market to the
+  test markets' average pre-treatment level before fitting. This removes the
+  bias from a control mix that is smaller or larger than the test markets, if
+  markets grow by similar percentages. Market selection and power calculations
+  don't use it.
 * The ridge penalty is chosen faster, with the same formula and result: one
   matrix decomposition per left-out period instead of one inversion per penalty.
 * GeoLiftMarketSelection() now ranks test markets with higher power first.

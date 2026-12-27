@@ -14,7 +14,8 @@ ASCMExecution(
   location_id = "location",
   X = c(),
   model = "none",
-  fixed_effects = TRUE
+  fixed_effects = TRUE,
+  scale_controls = FALSE
 )
 }
 \arguments{
@@ -51,6 +52,12 @@ time-stamps. }
 
 \item{fixed_effects}{A logic flag indicating whether to include unit fixed
 effects in the model. Set to TRUE by default.}
+
+\item{scale_controls}{A logic flag indicating whether to rescale each control market
+to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+If the mix of controls is smaller or larger than the test markets, it misses part of
+the growth that they share and counts it as lift; rescaling removes this bias if markets
+grow by similar percentages. Covariates are not rescaled.}
 }
 \value{
 List object that contains:
@@ -58,6 +65,8 @@ List object that contains:
 \item{"augsynth_model":}{ Generalized Augmented Sunthetic Controls results.}
 \item{"data":}{ Properly formatted data to fit GeoLift.}
 \item{"treatment_locations":}{ Treatment locations being used in lower case.}
+\item{"control_scale":}{ With scale_controls = TRUE: the factor that each control
+market was multiplied by. The returned data are not rescaled.}
 }
 }
 \description{

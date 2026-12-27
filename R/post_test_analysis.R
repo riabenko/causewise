@@ -36,6 +36,11 @@
 #'          }
 #' @param fixed_effects A logic flag indicating whether to include unit fixed
 #' effects in the model. Set to TRUE by default.
+#' @param scale_controls A logic flag indicating whether to rescale each control market
+#' to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+#' If the mix of controls is smaller or larger than the test markets, it misses part of
+#' the growth that they share and counts it as lift; rescaling removes this bias if markets
+#' grow by similar percentages. Covariates are not rescaled.
 #'
 #' @return
 #' List object that contains:
@@ -43,6 +48,8 @@
 #'          \item{"augsynth_model":}{ Generalized Augmented Sunthetic Controls results.}
 #'          \item{"data":}{ Properly formatted data to fit GeoLift.}
 #'          \item{"treatment_locations":}{ Treatment locations being used in lower case.}
+#'          \item{"control_scale":}{ With scale_controls = TRUE: the factor that each control
+#'          market was multiplied by. The returned data are not rescaled.}
 #'          }
 #' @export
 #' @examples
@@ -61,7 +68,8 @@ ASCMExecution <- function(
     location_id = "location",
     X = c(),
     model = "none",
-    fixed_effects = TRUE) {
+    fixed_effects = TRUE,
+    scale_controls = FALSE) {
   data <- data %>%
     dplyr::rename(
       time = !!time_id,
@@ -95,22 +103,57 @@ ASCMExecution <- function(
     ))
   }
 
+  fit_data <- geo_data
+  control_scale <- NULL
+  if (scale_controls) {
+    control_scale <- control_scale_factors(geo_data, treatment_locations, treatment_start_time)
+    is_control <- fit_data$location %in% names(control_scale)
+    fit_data$Y[is_control] <- fit_data$Y[is_control] *
+      control_scale[as.character(fit_data$location[is_control])]
+  }
+
   augsynth_model <- suppressMessages(augsynth(
     form = formula,
     unit = location,
     time = time,
-    data = geo_data,
+    data = fit_data,
     t_int = treatment_start_time,
     progfunc = model,
     scm = TRUE,
     fixedeff = fixed_effects,
   ))
 
-  return(list(
+  res <- list(
     augsynth_model = augsynth_model,
     data = geo_data,
     treatment_locations = treatment_locations
-  ))
+  )
+  res$control_scale <- control_scale
+  return(res)
+}
+
+#' Factors that bring each control market to the test markets' average level.
+#'
+#' @param data Data with columns location, time and Y.
+#' @param treatment_locations Vector of treatment locations, in lower case.
+#' @param treatment_start_time Time index of the start of the treatment.
+#'
+#' @return Named vector with one factor per control market: the test markets' mean
+#' pre-treatment outcome over the control's.
+#' @keywords internal
+control_scale_factors <- function(data, treatment_locations, treatment_start_time) {
+  pre <- data[data$time < treatment_start_time, ]
+  means <- vapply(split(pre$Y, as.character(pre$location)), mean, numeric(1))
+  bad <- names(means)[is.na(means) | means <= 0]
+  if (length(bad) > 0) {
+    stop(
+      "scale_controls = TRUE needs a positive pre-treatment average in every market. Not so in: ",
+      paste(bad, collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  is_test <- names(means) %in% treatment_locations
+  mean(means[is_test]) / means[!is_test]
 }
 
 #' GeoLift inference calculation.
@@ -176,6 +219,11 @@ ASCMExecution <- function(
 #' interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
 #' and plots show no daily bands, but GeoLift() can be much faster. The average effect
 #' and its p-value and confidence interval are still computed.
+#' @param scale_controls A logic flag indicating whether to rescale each control market
+#' to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+#' If the mix of controls is smaller or larger than the test markets, it misses part of
+#' the growth that they share and counts it as lift; rescaling removes this bias if markets
+#' grow by similar percentages. Covariates are not rescaled.
 #'
 #' @return
 #' GeoLift object that contains:
@@ -198,6 +246,8 @@ ASCMExecution <- function(
 #'          \item{"upper_bound":}{ Upper confidence interval.}
 #'          \item{"block_placebo":}{ With method = "block_placebo": the placebo effects, their
 #'          root mean square (rms) and the degrees of freedom (df) behind the interval.}
+#'          \item{"df_weights":}{ Weight of each control market. With scale_controls = TRUE, the
+#'          weights apply to the rescaled markets, and column scale has the factor of each.}
 #'          }
 #'
 #' @order 1
@@ -235,7 +285,8 @@ GeoLift <- function(Y_id = "Y",
                     stat_test = "Total",
                     conformal_type = "iid",
                     ns = 1000,
-                    DailyConfidenceIntervals = TRUE) {
+                    DailyConfidenceIntervals = TRUE,
+                    scale_controls = FALSE) {
   use_block_placebo <- ConfidenceIntervals && tolower(method) == "block_placebo"
   if (use_block_placebo) {
     check_block_placebo(treatment_start_time - 1, treatment_end_time - treatment_start_time + 1)
@@ -250,7 +301,8 @@ GeoLift <- function(Y_id = "Y",
       time_id = time_id,
       location_id = location_id,
       X = X,
-      fixed_effects = fixed_effects
+      fixed_effects = fixed_effects,
+      scale_controls = scale_controls
     )
   }
   augsynth_result_list <- ASCMExecution(
@@ -263,7 +315,8 @@ GeoLift <- function(Y_id = "Y",
     location_id = location_id,
     X = X,
     model = model,
-    fixed_effects = fixed_effects
+    fixed_effects = fixed_effects,
+    scale_controls = scale_controls
   )
 
   augsyn <- augsynth_result_list$augsynth_model
@@ -395,6 +448,10 @@ GeoLift <- function(Y_id = "Y",
     "stat_test" = stat_test
   )
 
+  if (scale_controls) {
+    res$df_weights$scale <- unname(augsynth_result_list$control_scale[res$df_weights$location])
+  }
+
   if (use_block_placebo) {
     res$block_placebo <- placebo[c("placebo_effects", "rms", "df")]
   }
@@ -433,7 +490,8 @@ select_best_model <- function(data,
                               time_id = "time",
                               location_id = "location",
                               X = c(),
-                              fixed_effects = TRUE) {
+                              fixed_effects = TRUE,
+                              scale_controls = FALSE) {
   candidates <- c("none", "ridge", "GSYN")
   if (length(locations) == 1) {
     candidates <- c("none", "ridge")
@@ -452,7 +510,8 @@ select_best_model <- function(data,
         location_id = location_id,
         X = X,
         model = candidate,
-        fixed_effects = fixed_effects
+        fixed_effects = fixed_effects,
+        scale_controls = scale_controls
       )$augsynth_model,
       error = function(e) e
     )

@@ -26,7 +26,8 @@ GeoLift(
   stat_test = "Total",
   conformal_type = "iid",
   ns = 1000,
-  DailyConfidenceIntervals = TRUE
+  DailyConfidenceIntervals = TRUE,
+  scale_controls = FALSE
 )
 
 \method{print}{GeoLift}(x, ...)
@@ -123,6 +124,12 @@ interval and p-value of each day of the test. Set to TRUE by default. If FALSE, 
 and plots show no daily bands, but GeoLift() can be much faster. The average effect
 and its p-value and confidence interval are still computed.}
 
+\item{scale_controls}{A logic flag indicating whether to rescale each control market
+to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+If the mix of controls is smaller or larger than the test markets, it misses part of
+the growth that they share and counts it as lift; rescaling removes this bias if markets
+grow by similar percentages. Covariates are not rescaled.}
+
 \item{x}{\code{GeoLift()}.}
 
 \item{...}{additional arguments}
@@ -170,6 +177,8 @@ GeoLift object that contains:
 \item{"upper_bound":}{ Upper confidence interval.}
 \item{"block_placebo":}{ With method = "block_placebo": the placebo effects, their
 root mean square (rms) and the degrees of freedom (df) behind the interval.}
+\item{"df_weights":}{ Weight of each control market. With scale_controls = TRUE, the
+weights apply to the rescaled markets, and column scale has the factor of each.}
 }
 
 GeoLift summary object that contains:

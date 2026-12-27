@@ -839,6 +839,11 @@ print.MultiCellWinner <- function(x, ...) {
 #' interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
 #' and plots show no daily bands, but the function can be much faster. The average effect
 #' and its p-value and confidence interval are still computed.
+#' @param scale_controls A logic flag indicating whether to rescale each control market
+#' to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+#' If the mix of controls is smaller or larger than the test markets, it misses part of
+#' the growth that they share and counts it as lift; rescaling removes this bias if markets
+#' grow by similar percentages. Covariates are not rescaled.
 #'
 #' @return
 #' `GeoLiftMultiCell` object that contains:
@@ -879,7 +884,8 @@ GeoLiftMultiCell <- function(Y_id = "Y",
                              ns = 1000,
                              winner_declaration = TRUE,
                              geolift_type = "standard",
-                             DailyConfidenceIntervals = TRUE) {
+                             DailyConfidenceIntervals = TRUE,
+                             scale_controls = FALSE) {
   # Rename variables
   data <- data %>% dplyr::rename(Y = paste(Y_id), location = paste(location_id), time = paste(time_id))
   max_time <- max(data$time)
@@ -933,7 +939,8 @@ GeoLiftMultiCell <- function(Y_id = "Y",
       stat_test = stat_test,
       conformal_type = conformal_type,
       ns = ns,
-      DailyConfidenceIntervals = DailyConfidenceIntervals
+      DailyConfidenceIntervals = DailyConfidenceIntervals,
+      scale_controls = scale_controls
     )
 
     GeoLiftResults <- rbind(GeoLiftResults, list(aux))

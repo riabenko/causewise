@@ -13,7 +13,8 @@ select_best_model(
   time_id = "time",
   location_id = "location",
   X = c(),
-  fixed_effects = TRUE
+  fixed_effects = TRUE,
+  scale_controls = FALSE
 )
 }
 \arguments{
@@ -38,6 +39,12 @@ of the time period (starting at 1), and covariates.}
 
 \item{fixed_effects}{A logic flag indicating whether to include unit fixed
 effects in the model. Set to TRUE by default.}
+
+\item{scale_controls}{A logic flag indicating whether to rescale each control market
+to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+If the mix of controls is smaller or larger than the test markets, it misses part of
+the growth that they share and counts it as lift; rescaling removes this bias if markets
+grow by similar percentages. Covariates are not rescaled.}
 }
 \value{
 The name of the selected model.

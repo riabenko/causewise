@@ -184,3 +184,67 @@ test_that("GeoLiftMultiCell() passes DailyConfidenceIntervals on", {
   )))
   for (cell in cells$results) expect_true(all(is.na(cell$summary$att$lower_bound)))
 })
+
+test_that("scale_controls = TRUE equals rescaling the controls by hand", {
+  d <- read_test()
+  d <- d[d$time <= 45, ]
+  locations <- c("chicago", "portland")
+  means <- tapply(d$Y[d$time < 36], d$location[d$time < 36], mean)
+  factors <- mean(means[locations]) / means
+  factors[locations] <- 1
+  by_hand <- d
+  by_hand$Y <- d$Y * as.vector(factors[d$location])
+  run <- function(data, ...) suppressMessages(GeoLift(
+    data = data, locations = locations, treatment_start_time = 36, treatment_end_time = 45,
+    conformal_type = "block", grid_size = 20, ConfidenceIntervals = TRUE, ...
+  ))
+  for (method in c("conformal", "jackknife+", "block_placebo")) {
+    scaled <- run(d, model = "Ridge", method = method, scale_controls = TRUE)
+    expected <- run(by_hand, model = "Ridge", method = method)
+    expect_equal(scaled$inference, expected$inference)
+    expect_equal(scaled$y_hat, expected$y_hat)
+    expect_equal(scaled$df_weights$weight, expected$df_weights$weight)
+  }
+  expect_equal(scaled$df_weights$scale, as.vector(factors[scaled$df_weights$location]))
+  # The returned data keep their units, and the default changes nothing
+  off <- run(d, model = "Ridge", method = "block_placebo")
+  expect_equal(scaled$data, off$data)
+  expect_named(off$df_weights, c("location", "weight"))
+  expect_false(isTRUE(all.equal(scaled$inference$ATT, off$inference$ATT)))
+  expect_no_error(suppressMessages(print(summary(scaled))))
+  best <- run(d, model = "best", scale_controls = TRUE)
+  expect_equal(best$inference, run(by_hand, model = "best")$inference)
+})
+
+test_that("scale_controls = TRUE removes the bias from shared growth", {
+  # Same percentage growth everywhere, and a test market larger than any control
+  size <- c(500, 100, 150, 200, 120)
+  d <- expand.grid(time = 1:40, location = letters[1:5], stringsAsFactors = FALSE)
+  d$Y <- size[match(d$location, letters)] * (1 + 0.01 * d$time)
+  att <- function(...) GeoLift(
+    data = d, locations = "a", treatment_start_time = 31, treatment_end_time = 40, ns = 10, ...
+  )$inference$ATT
+  expect_gt(att(), 10)
+  expect_equal(att(scale_controls = TRUE), 0, tolerance = 1e-6)
+})
+
+test_that("scale_controls = TRUE refuses markets without a positive average", {
+  d <- read_test()
+  d$Y[d$location == "atlanta"] <- 0
+  expect_error(
+    GeoLift(data = d, locations = "chicago", treatment_start_time = 91,
+      treatment_end_time = 105, scale_controls = TRUE),
+    "Not so in: atlanta"
+  )
+})
+
+test_that("GeoLiftMultiCell() passes scale_controls on", {
+  d <- read_test()
+  d <- d[d$time <= 40, ]
+  capture.output(cells <- suppressMessages(GeoLiftMultiCell(
+    data = d, locations = list(cell_1 = list("chicago"), cell_2 = list("portland")),
+    treatment_start_time = 31, treatment_end_time = 40, ns = 10, grid_size = 10,
+    scale_controls = TRUE
+  )))
+  for (cell in cells$results) expect_true(all(cell$df_weights$scale > 0))
+})
