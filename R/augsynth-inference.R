@@ -127,6 +127,7 @@ drop_time_t <- function(wide_data, Z, t_drop) {
 # @param q The norm for the test static `((sum(x ^ q))) ^ (1/q)`
 # @param ns Number of resamples for "iid" permutations
 # @param grid_size Number of grid points to use when inverting the hypothesis test
+# @param daily Whether to compute the point-wise intervals and p-values (NA if not)
 # @return List that contains:
 #          \item{"att"}{Vector of ATT estimates}
 #          \item{"heldout_att"}{Vector of ATT estimates with the time period held out}
@@ -138,7 +139,8 @@ drop_time_t <- function(wide_data, Z, t_drop) {
 
 conformal_inf <- function(ascm, alpha = 0.05,
                           stat_func = NULL, type = "iid",
-                          q = 1, ns = 1000, grid_size = 50) {
+                          q = 1, ns = 1000, grid_size = 50,
+                          daily = TRUE) {
   wide_data <- ascm$data
   synth_data <- ascm$data$synth_data
   n <- nrow(wide_data$X)
@@ -154,7 +156,7 @@ conformal_inf <- function(ascm, alpha = 0.05,
   post_att <- att[(t0 +1):t_final]
   post_sd <- sqrt(mean(post_att ^ 2))
   # iterate over post-treatment periods to get pointwise CIs
-  vapply(1:tpost,
+  cis <- if (!daily) matrix(NA_real_, nrow = 3, ncol = tpost) else vapply(1:tpost,
          function(j) {
           # fit using t0 + j as a pre-treatment period and get reisduals
           new_wide_data <- wide_data
@@ -173,7 +175,7 @@ conformal_inf <- function(ascm, alpha = 0.05,
           compute_permute_ci(new_wide_data, ascm, grid, 1, alpha, type,
                              q, ns, stat_func)
          },
-         numeric(3)) -> cis
+         numeric(3))
 
   # test a null post-treatment effect
   new_wide_data <- wide_data

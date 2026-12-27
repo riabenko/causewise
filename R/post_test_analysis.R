@@ -172,6 +172,10 @@ ASCMExecution <- function(
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
 #' distributed or "block" for moving block permutations. Set to "iid" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
+#' @param DailyConfidenceIntervals A logic flag indicating whether to compute the confidence
+#' interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
+#' and plots show no daily bands, but GeoLift() can be much faster. The average effect
+#' and its p-value and confidence interval are still computed.
 #'
 #' @return
 #' GeoLift object that contains:
@@ -230,7 +234,8 @@ GeoLift <- function(Y_id = "Y",
                     grid_size = 250,
                     stat_test = "Total",
                     conformal_type = "iid",
-                    ns = 1000) {
+                    ns = 1000,
+                    DailyConfidenceIntervals = TRUE) {
   use_block_placebo <- ConfidenceIntervals && tolower(method) == "block_placebo"
   if (use_block_placebo) {
     check_block_placebo(treatment_start_time - 1, treatment_end_time - treatment_start_time + 1)
@@ -298,7 +303,8 @@ GeoLift <- function(Y_id = "Y",
     alpha = alpha,
     stat_func = stat_func,
     type = conformal_type,
-    ns = ns
+    ns = ns,
+    daily = DailyConfidenceIntervals
   )
 
   # Confidence Intervals

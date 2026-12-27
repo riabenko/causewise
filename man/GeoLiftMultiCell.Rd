@@ -26,7 +26,8 @@ GeoLiftMultiCell(
   conformal_type = "iid",
   ns = 1000,
   winner_declaration = TRUE,
-  geolift_type = "standard"
+  geolift_type = "standard",
+  DailyConfidenceIntervals = TRUE
 )
 
 \method{print}{GeoLiftMultiCell}(x, ...)
@@ -125,6 +126,11 @@ performed.}
 \item{"inverse":}{ Inverse or Negative GeoLift test where the test group is holded-out
 from the treatment.}
 }}
+
+\item{DailyConfidenceIntervals}{A logic flag indicating whether to compute the confidence
+interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
+and plots show no daily bands, but the function can be much faster. The average effect
+and its p-value and confidence interval are still computed.}
 
 \item{x}{\code{GeoLiftMultiCell()}}
 

@@ -835,6 +835,10 @@ print.MultiCellWinner <- function(x, ...) {
 #'          \item{"inverse":}{ Inverse or Negative GeoLift test where the test group is holded-out
 #'          from the treatment.}
 #'          }
+#' @param DailyConfidenceIntervals A logic flag indicating whether to compute the confidence
+#' interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
+#' and plots show no daily bands, but the function can be much faster. The average effect
+#' and its p-value and confidence interval are still computed.
 #'
 #' @return
 #' `GeoLiftMultiCell` object that contains:
@@ -874,7 +878,8 @@ GeoLiftMultiCell <- function(Y_id = "Y",
                              conformal_type = "iid",
                              ns = 1000,
                              winner_declaration = TRUE,
-                             geolift_type = "standard") {
+                             geolift_type = "standard",
+                             DailyConfidenceIntervals = TRUE) {
   # Rename variables
   data <- data %>% dplyr::rename(Y = paste(Y_id), location = paste(location_id), time = paste(time_id))
   max_time <- max(data$time)
@@ -927,7 +932,8 @@ GeoLiftMultiCell <- function(Y_id = "Y",
       grid_size = grid_size,
       stat_test = stat_test,
       conformal_type = conformal_type,
-      ns = ns
+      ns = ns,
+      DailyConfidenceIntervals = DailyConfidenceIntervals
     )
 
     GeoLiftResults <- rbind(GeoLiftResults, list(aux))

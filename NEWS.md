@@ -15,6 +15,9 @@ both can be installed. Differences from causewise 3.0.1:
   an effect is rejected, up to 50 times; if none is, that end is `-Inf` or
   `Inf`. With a one-sided `stat_test`, only the side that the test can reject is
   searched further.
+* GeoLift() and GeoLiftMultiCell() have a new argument,
+  `DailyConfidenceIntervals`, TRUE by default. FALSE skips the interval and
+  p-value of each day, which saves time.
 * The ridge penalty is chosen faster, with the same formula and result: one
   matrix decomposition per left-out period instead of one inversion per penalty.
 * GeoLiftMarketSelection() now ranks test markets with higher power first.

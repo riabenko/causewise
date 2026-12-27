@@ -6,6 +6,7 @@ continuation of GeoLift, with a few changes built in:
 - a faster choice of the ridge penalty, with the same results
 - conformal intervals that don't end where the search for their ends stops
 - block placebo intervals: `method = "block_placebo"`
+- `DailyConfidenceIntervals = FALSE` skips the interval of each day to save time
 - markets with higher power rank first in `GeoLiftMarketSelection()`
 
 Details are in [NEWS.md](NEWS.md). It has its own name, so it can be installed

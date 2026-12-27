@@ -25,7 +25,8 @@ GeoLift(
   grid_size = 250,
   stat_test = "Total",
   conformal_type = "iid",
-  ns = 1000
+  ns = 1000,
+  DailyConfidenceIntervals = TRUE
 )
 
 \method{print}{GeoLift}(x, ...)
@@ -116,6 +117,11 @@ Recommended for Positive Lift tests.}
 distributed or "block" for moving block permutations. Set to "iid" by default.}
 
 \item{ns}{Number of resamples for "iid" permutations if \verb{conformal_type = "iid}. Set to 1000 by default.}
+
+\item{DailyConfidenceIntervals}{A logic flag indicating whether to compute the confidence
+interval and p-value of each day of the test. Set to TRUE by default. If FALSE, they are NA
+and plots show no daily bands, but GeoLift() can be much faster. The average effect
+and its p-value and confidence interval are still computed.}
 
 \item{x}{\code{GeoLift()}.}
 

@@ -146,3 +146,41 @@ test_that("Multi-cell tests accept block placebo", {
   )))
   expect_length(cells$results[[1]]$block_placebo$placebo_effects, 21)
 })
+
+test_that("DailyConfidenceIntervals = FALSE drops only the daily intervals", {
+  d <- read_test()
+  d <- d[d$time <= 45, ]
+  run <- function(...) suppressMessages(GeoLift(
+    data = d, locations = c("chicago", "portland"), treatment_start_time = 36,
+    treatment_end_time = 45, conformal_type = "block", grid_size = 20, ...
+  ))
+  days <- 36:45
+  for (method in c("conformal", "jackknife+", "block_placebo")) {
+    daily <- run(ConfidenceIntervals = TRUE, method = method)
+    average <- run(ConfidenceIntervals = TRUE, method = method, DailyConfidenceIntervals = FALSE)
+    expect_equal(average$inference, daily$inference)
+    expect_equal(average$summary$average_att, daily$summary$average_att)
+    expect_equal(average$summary$att$Estimate, daily$summary$att$Estimate)
+    expect_false(anyNA(daily$summary$att[days, c("lower_bound", "upper_bound", "p_val")]))
+    expect_true(all(is.na(average$summary$att[, c("lower_bound", "upper_bound", "p_val")])))
+  }
+  no_interval <- run(DailyConfidenceIntervals = FALSE)
+  expect_equal(no_interval$inference$pvalue, daily$summary$average_att$p_val)
+  expect_no_error(suppressMessages(print(summary(average))))
+  for (type in c("Lift", "ATT", "Incrementality")) {
+    pdf(NULL)
+    expect_no_warning(suppressMessages(print(plot(average, type = type))))
+    dev.off()
+  }
+})
+
+test_that("GeoLiftMultiCell() passes DailyConfidenceIntervals on", {
+  d <- read_test()
+  d <- d[d$time <= 40, ]
+  capture.output(cells <- suppressMessages(GeoLiftMultiCell(
+    data = d, locations = list(cell_1 = list("chicago"), cell_2 = list("portland")),
+    treatment_start_time = 31, treatment_end_time = 40, ns = 10, grid_size = 10,
+    DailyConfidenceIntervals = FALSE
+  )))
+  for (cell in cells$results) expect_true(all(is.na(cell$summary$att$lower_bound)))
+})
