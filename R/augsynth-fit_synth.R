@@ -84,30 +84,61 @@ synth_qp <- function(X1, X0, V) {
     t0 <- ncol(X0)
 
     ## variables are z = [gamma (n0); theta (t0)]
-    Pmat <- Matrix::bdiag(Matrix::Matrix(0, n0, n0, sparse = TRUE), V)
+    mats <- synth_qp_matrices(X0, V)
     qvec <- c(numeric(n0), - t(V) %*% X1)
 
-    Amat <- Matrix::rbind2(
-        Matrix::rbind2(
-            ## sum-to-one on gamma
-            Matrix::Matrix(c(rep(1, n0), rep(0, t0)), nrow = 1, sparse = TRUE),
-            ## box constraint 0 <= gamma <= 1
-            Matrix::cbind2(Matrix::Diagonal(n0),
-                           Matrix::Matrix(0, n0, t0, sparse = TRUE))
-        ),
-        ## theta = t(X0) %*% gamma; X0 is n0 x t0, so its gamma-block here
-        ## (t0 rows) is -t(X0), not -X0
-        Matrix::cbind2(-t(X0), Matrix::Diagonal(t0))
-    )
     l <- c(1, numeric(n0), numeric(t0))
     u <- c(1, rep(1, n0), numeric(t0))
 
     settings = osqp::osqpSettings(verbose = FALSE,
                                   eps_rel = 1e-8,
                                   eps_abs = 1e-8)
-    sol <- osqp::solve_osqp(P = Pmat, q = qvec,
-                            A = Amat, l = l, u = u,
+    sol <- osqp::solve_osqp(P = mats$P, q = qvec,
+                            A = mats$A, l = l, u = u,
                             pars = settings)
 
     return(sol$x[1:n0])
+}
+
+# Matrices of the synth QP, in the compressed sparse column form that OSQP takes
+#
+# Writing the slots directly is much faster than binding blocks with the Matrix
+# package, and synth_qp() runs thousands of times per block placebo interval.
+# Exact zeros are left out, as Matrix does, so OSQP gets the same input.
+# P is the upper triangle of
+#   [0  0]
+#   [0  V]
+# and A has the rows
+#   [1' 0]        sum-to-one on gamma
+#   [I  0]        box constraint 0 <= gamma <= 1
+#   [-t(X0)  I]   theta = t(X0) %*% gamma; X0 is n0 x t0, so its block is -t(X0)
+# @param X0 Matrix of control outcomes
+# @param V Scaling matrix
+# @noRd
+synth_qp_matrices <- function(X0, V) {
+
+    n0 <- nrow(X0)
+    t0 <- ncol(X0)
+    stored <- function(x) is.na(x) | x != 0
+
+    keep <- stored(V) & row(V) <= col(V)
+    P <- methods::new("dtCMatrix",
+                      i = n0 + row(V)[keep] - 1L,
+                      p = c(integer(n0 + 1), as.integer(cumsum(colSums(keep)))),
+                      x = as.numeric(V[keep]),
+                      Dim = c(n0 + t0, n0 + t0),
+                      uplo = "U", diag = "N")
+
+    ## one column per control: its 1 in the sum, its 1 in the box, its outcomes
+    x <- rbind(1, 1, -unname(t(X0)))
+    i <- rbind(0L, seq_len(n0), matrix(n0 + seq_len(t0), t0, n0))
+    keep <- stored(x)
+    n_stored <- c(colSums(keep), rep(1, t0))
+    A <- methods::new("dgCMatrix",
+                      i = c(i[keep], n0 + seq_len(t0)),
+                      p = c(0L, as.integer(cumsum(n_stored))),
+                      x = c(x[keep], rep(1, t0)),
+                      Dim = c(1L + n0 + t0, n0 + t0))
+
+    return(list(P = P, A = A))
 }

@@ -24,6 +24,7 @@
 #' @importFrom progress progress_bar
 #' @importFrom rlang := sym
 #' @importFrom scales percent_format pretty_breaks
+#' @importClassesFrom Matrix dgCMatrix dtCMatrix
 #' @importFrom stats as.formula cor delete.response formula lm model.frame model.matrix na.omit power predict qnorm quantile rgamma rmultinom rnorm sd terms update
 #' @importFrom graphics plot
 #' @importFrom purrr reduce

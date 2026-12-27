@@ -248,3 +248,43 @@ test_that("GeoLiftMultiCell() passes scale_controls on", {
   )))
   for (cell in cells$results) expect_true(all(cell$df_weights$scale > 0))
 })
+
+test_that("synth_qp_matrices() gives OSQP the same input as binding the blocks", {
+  by_blocks <- function(X0, V) {
+    n0 <- nrow(X0)
+    t0 <- ncol(X0)
+    P <- Matrix::bdiag(Matrix::Matrix(0, n0, n0, sparse = TRUE), V)
+    A <- Matrix::rbind2(
+      Matrix::rbind2(
+        Matrix::Matrix(c(rep(1, n0), rep(0, t0)), nrow = 1, sparse = TRUE),
+        Matrix::cbind2(Matrix::Diagonal(n0), Matrix::Matrix(0, n0, t0, sparse = TRUE))
+      ),
+      Matrix::cbind2(-t(X0), Matrix::Diagonal(t0))
+    )
+    # The conversions that osqp::osqp() makes
+    list(
+      P = Matrix::triu(as(as(as(P, "CsparseMatrix"), "generalMatrix"), "dMatrix")),
+      A = as(as(as(A, "CsparseMatrix"), "generalMatrix"), "dMatrix")
+    )
+  }
+  expect_same <- function(X0, V) {
+    new <- synth_qp_matrices(X0, V)
+    old <- by_blocks(X0, V)
+    for (m in c("P", "A")) {
+      expect_true(methods::validObject(new[[m]]))
+      expect_s4_class(new[[m]], class(old[[m]]))
+      for (s in c("i", "p", "x", "Dim")) {
+        expect_identical(methods::slot(new[[m]], s), methods::slot(old[[m]], s))
+      }
+    }
+  }
+  set.seed(1)
+  X0 <- matrix(rnorm(60), 12, 5, dimnames = list(letters[1:12], 1:5))
+  expect_same(X0, diag(5))
+  expect_same(X0, crossprod(matrix(rnorm(25), 5)))
+  X0[3, 2] <- 0
+  X0[7, ] <- 0
+  expect_same(X0, diag(c(1, 0, 2, 0.5, 3)))
+  expect_same(X0[1, , drop = FALSE], diag(5))
+  expect_same(X0[, 1, drop = FALSE], diag(1))
+})

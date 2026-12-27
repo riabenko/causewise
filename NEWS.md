@@ -26,6 +26,9 @@ both can be installed. Differences from causewise 3.0.1:
   don't use it.
 * The ridge penalty is chosen faster, with the same formula and result: one
   matrix decomposition per left-out period instead of one inversion per penalty.
+* The synthetic control weights are found faster: the solver's matrices are
+  written directly instead of being bound together from blocks. The solver gets
+  the same input, so the weights are the same.
 * GeoLiftMarketSelection() now ranks test markets with higher power first.
   Power was ranked in ascending order, so among markets that passed the 0.8
   threshold, lower power improved the rank. Rankings can change when

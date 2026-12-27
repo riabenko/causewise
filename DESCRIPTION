@@ -53,6 +53,7 @@ Imports:
     lifecycle,
     MASS,
     Matrix,
+    methods,
     osqp (>= 1.0.0),
     progress,
     purrr,
