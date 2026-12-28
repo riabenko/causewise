@@ -41,9 +41,9 @@ aggregate ATT Confidence Intervals.
 \describe{
 \item{"conformal":}{ Conformal Inference. Defualt.}
 \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
-\item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-that is as long as the test. Needs a pre-treatment period at least 3 times as
-long as the test. With a one-sided stat_test the intervals are infinite on one
+\item{"block_placebo":}{ Refits the model with blocks of pre-treatment days held out
+and fits an AR(1) model to its errors on them. Needs a pre-treatment period of at
+least 12 days and twice as long as the test. With a one-sided stat_test the intervals are infinite on one
 side, so it can't declare a winner.}
 }}
 

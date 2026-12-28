@@ -33,8 +33,8 @@ aggregate ATT Confidence Intervals.
 \describe{
 \item{"conformal":}{ Conformal Inference.}
 \item{"jackknife+":}{ Jackknife+.}
-\item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-that is as long as the test. Uses \code{sides} instead of \code{stat_func}.}
+\item{"block_placebo":}{ AR(1) model of the model's errors on held-out blocks of
+pre-treatment days, see \code{\link[=GeoLift]{GeoLift()}}. Uses \code{sides} instead of \code{stat_func}.}
 }}
 
 \item{grid_size}{Number of grid points to use when inverting the hypothesis

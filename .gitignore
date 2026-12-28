@@ -34,3 +34,7 @@ Meta
 causewise.Rproj
 website/website/
 docs
+
+# Compiled code
+src/*.o
+src/*.so

@@ -61,45 +61,84 @@ test_that("GeoLift() leaves an end open when the data don't limit it", {
   expect_true(is.finite(one_sided$upper_bound))
 })
 
-test_that("Block placebo matches separate fits with each stretch held out", {
+test_that("Block placebo matches separate fits with each block held out", {
   d <- read_test()
   d <- d[d$time <= 45, ]
   locations <- c("chicago", "portland")
   start <- 36
+  pre_length <- start - 1
   test_length <- 10
+  len <- 5   # a sixth of the pre-treatment period
   for (model in c("none", "Ridge")) {
     g <- GeoLift(
       data = d, locations = locations, treatment_start_time = start,
       treatment_end_time = 45, model = model, alpha = 0.1, ns = 10,
-      ConfidenceIntervals = TRUE, method = "block_placebo"
+      ConfidenceIntervals = TRUE, method = "block_placebo", scale_controls = FALSE
     )
-    effects <- sapply(1:(start - test_length), function(first) {
+    errors <- t(sapply(1:(pre_length - len + 1), function(first) {
       pre <- d[d$time < start, ]
-      held_out <- first:(first + test_length - 1)
-      pre$time <- match(pre$time, c(setdiff(1:(start - 1), held_out), held_out))
+      held_out <- first:(first + len - 1)
+      pre$time <- match(pre$time, c(setdiff(1:pre_length, held_out), held_out))
       fit <- ASCMExecution(
         data = pre, treatment_locations = locations, model = model,
-        treatment_start_time = start - test_length, treatment_end_time = start - 1
+        treatment_start_time = start - len, treatment_end_time = pre_length
       )$augsynth_model
-      mean(predict(fit, att = TRUE)[(start - test_length):(start - 1)])
-    })
-    rms <- sqrt(mean(effects^2))
+      predict(fit, att = TRUE)[(start - len):pre_length]
+    }))
+    bp <- g$block_placebo
+    expect_equal(bp$block_length, len)
+    expect_equal(bp$df, pre_length - 1)
+    day <- row(errors) + col(errors) - 1
+    expect_equal(bp$daily_errors, as.vector(tapply(errors, day, mean)), tolerance = 1e-5)
+    # Fast and general refits agree
+    expect_equal(block_placebo_errors(g$results, len), unname(errors), tolerance = 1e-5)
+    expect_equal(refit_block_errors(g$results, len), unname(errors), tolerance = 1e-5)
+
     att <- g$inference$ATT
-    expect_equal(g$block_placebo$placebo_effects, effects, tolerance = 1e-6)
-    expect_equal(g$block_placebo$df, 2)
-    expect_equal(
-      c(g$inference$Lower.Conf.Int, g$inference$Upper.Conf.Int),
-      att + c(-1, 1) * qt(0.95, 2) * rms, tolerance = 1e-6
-    )
-    expect_equal(g$inference$pvalue, 2 * pt(-abs(att) / rms, 2), tolerance = 1e-6)
-    expect_equal(g$upper_bound, g$inference$Upper.Conf.Int * test_length * 2)
+    ci <- c(g$inference$Lower.Conf.Int, g$inference$Upper.Conf.Int)
+    expect_equal(mean(ci), att)
+    # The p-value of an effect at the end of the interval is alpha
+    tail <- function(x) sum(bp$weight * pt(-abs(x) / bp$se, bp$df))
+    expect_equal(2 * tail(ci[2] - att), 0.1, tolerance = 1e-6)
+    expect_equal(g$inference$pvalue, 2 * tail(att))
+    expect_equal(g$upper_bound, ci[2] * test_length * 2)
     expect_no_error(suppressMessages(print(summary(g))))
   }
   expect_equal(
     ConfIntervals(g$results, 36, 45, alpha = 0.1, stat_func = NULL, method = "block_placebo",
       grid_size = NULL, conformal_type = NULL, ns = NULL),
-    c(g$inference$Lower.Conf.Int, g$inference$Upper.Conf.Int)
+    ci
   )
+})
+
+test_that("The AR(1) model gives the standard error of generalised least squares", {
+  set.seed(1)
+  e <- as.numeric(arima.sim(list(ar = 0.6), 40))
+  model <- ar1_error_model(matrix(e, ncol = 1), 7)
+  phi <- c(seq(0, 0.9, 0.02), seq(0.91, 0.99, 0.01))
+  for (k in c(1, 31, 50)) {
+    R <- phi[k]^abs(outer(1:47, 1:47, "-"))
+    inv <- solve(R[1:40, 1:40])
+    level <- sum(inv %*% e) / sum(inv)
+    s2 <- drop(t(e - level) %*% inv %*% (e - level)) / 39
+    a <- rep(c(-1 / 40, 1 / 7), c(40, 7))
+    expect_equal(model$se[k], sqrt(s2 * drop(t(a) %*% R %*% a)))
+  }
+  expect_equal(sum(model$weight), 1)
+  expect_equal(ar1_tail(model, ar1_half_width(model, 0.05)), 0.05, tolerance = 1e-6)
+})
+
+test_that("Block placebo rescales the controls unless told not to", {
+  d <- read_test()
+  d <- d[d$time <= 45, ]
+  att <- function(...) GeoLift(
+    data = d, locations = "chicago", treatment_start_time = 36, treatment_end_time = 45, ns = 10,
+    ...
+  )$inference$ATT
+  scaled <- att(scale_controls = TRUE)
+  expect_equal(att(method = "block_placebo", ConfidenceIntervals = TRUE), scaled)
+  expect_equal(att(), att(scale_controls = FALSE))
+  expect_false(isTRUE(all.equal(att(), scaled)))
 })
 
 test_that("One-sided block placebo has one end and half the p-value", {
@@ -130,7 +169,7 @@ test_that("Block placebo refuses what it can't do", {
     data = d, locations = "chicago", treatment_start_time = start, treatment_end_time = 105,
     ConfidenceIntervals = TRUE, method = "block_placebo", ...
   )
-  expect_error(run(75), "at least 3 times as long")
+  expect_error(run(30), "twice as long")
   expect_error(
     MultiCellWinner(structure(list(), class = "MultiCellPower"), method = "block_placebo", stat_test = "Positive"),
     "no winner"
@@ -144,7 +183,7 @@ test_that("Multi-cell tests accept block placebo", {
     data = d, locations = list(cell_1 = list("chicago"), cell_2 = list("portland")),
     treatment_start_time = 31, treatment_end_time = 40, ns = 10, method = "block_placebo"
   )))
-  expect_length(cells$results[[1]]$block_placebo$placebo_effects, 21)
+  expect_length(cells$results[[1]]$block_placebo$daily_errors, 30)
 })
 
 test_that("DailyConfidenceIntervals = FALSE drops only the daily intervals", {
@@ -152,7 +191,8 @@ test_that("DailyConfidenceIntervals = FALSE drops only the daily intervals", {
   d <- d[d$time <= 45, ]
   run <- function(...) suppressMessages(GeoLift(
     data = d, locations = c("chicago", "portland"), treatment_start_time = 36,
-    treatment_end_time = 45, conformal_type = "block", grid_size = 20, ...
+    treatment_end_time = 45, conformal_type = "block", grid_size = 20,
+    scale_controls = FALSE, ...
   ))
   days <- 36:45
   for (method in c("conformal", "jackknife+", "block_placebo")) {
@@ -200,14 +240,14 @@ test_that("scale_controls = TRUE equals rescaling the controls by hand", {
   ))
   for (method in c("conformal", "jackknife+", "block_placebo")) {
     scaled <- run(d, model = "Ridge", method = method, scale_controls = TRUE)
-    expected <- run(by_hand, model = "Ridge", method = method)
+    expected <- run(by_hand, model = "Ridge", method = method, scale_controls = FALSE)
     expect_equal(scaled$inference, expected$inference)
     expect_equal(scaled$y_hat, expected$y_hat)
     expect_equal(scaled$df_weights$weight, expected$df_weights$weight)
   }
   expect_equal(scaled$df_weights$scale, as.vector(factors[scaled$df_weights$location]))
   # The returned data keep their units, and the default changes nothing
-  off <- run(d, model = "Ridge", method = "block_placebo")
+  off <- run(d, model = "Ridge", method = "block_placebo", scale_controls = FALSE)
   expect_equal(scaled$data, off$data)
   expect_named(off$df_weights, c("location", "weight"))
   expect_false(isTRUE(all.equal(scaled$inference$ATT, off$inference$ATT)))

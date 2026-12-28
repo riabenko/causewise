@@ -16,17 +16,19 @@ existing GeoLift code runs after replacing \code{library(GeoLift)} with
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://github.com/riabenko/causewise}
   \item \url{https://causewise.dev}
   \item \url{https://github.com/causewise/causewise}
 }
 
 }
 \author{
-\strong{Maintainer}: Arturo Esquerra \email{aesquerrac@gmail.com}
+\strong{Maintainer}: Evgeniy \email{riabenko.e@gmail.com} (Author of the changes in geoliftlocal, github.com/riabenko)
 
 Authors:
 \itemize{
-  \item Arturo Esquerra \email{aesquerrac@gmail.com}
+  \item Evgeniy \email{riabenko.e@gmail.com} (Author of the changes in geoliftlocal, github.com/riabenko)
+  \item Arturo Esquerra (Creator of GeoLift and causewise)
   \item Nicolas Cruces (Co-author of the original GeoLift package)
 }
 

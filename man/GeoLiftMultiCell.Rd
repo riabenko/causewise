@@ -28,7 +28,7 @@ GeoLiftMultiCell(
   winner_declaration = TRUE,
   geolift_type = "standard",
   DailyConfidenceIntervals = TRUE,
-  scale_controls = FALSE
+  scale_controls = tolower(method) == "block_placebo"
 )
 
 \method{print}{GeoLiftMultiCell}(x, ...)
@@ -94,9 +94,9 @@ aggregate ATT Confidence Intervals.
 \describe{
 \item{"conformal":}{ Conformal Inference. Defualt.}
 \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
-\item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-that is as long as the test. Needs a pre-treatment period at least 3 times as
-long as the test. With a one-sided stat_test the intervals are infinite on one
+\item{"block_placebo":}{ Refits the model with blocks of pre-treatment days held out
+and fits an AR(1) model to its errors on them. Needs a pre-treatment period of at
+least 12 days and twice as long as the test. With a one-sided stat_test the intervals are infinite on one
 side, so it can't declare a winner.}
 }}
 
@@ -134,7 +134,8 @@ and plots show no daily bands, but the function can be much faster. The average 
 and its p-value and confidence interval are still computed.}
 
 \item{scale_controls}{A logic flag indicating whether to rescale each control market
-to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+to the test markets' average pre-treatment level before fitting. By default, TRUE with
+method = "block_placebo" and FALSE otherwise.
 If the mix of controls is smaller or larger than the test markets, it misses part of
 the growth that they share and counts it as lift; rescaling removes this bias if markets
 grow by similar percentages. Covariates are not rescaled.}

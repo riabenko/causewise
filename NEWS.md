@@ -1,15 +1,19 @@
 # geoliftlocal 3.0.1.9000
 
-Local build of causewise 3.0.1 (commit e8155fdd) under its own name, so that
-both can be installed. Differences from causewise 3.0.1:
+Modified version of causewise 3.0.1 (commit e8155fdd) under its own name, so
+that both can be installed. Differences from causewise 3.0.1:
 
 * GeoLift(), GeoLiftMultiCell(), MultiCellWinner(), cumulative_lift(),
   cumulative_value.plot() and ConfIntervals() accept
-  `method = "block_placebo"`: an interval from placebo tests on every
-  pre-treatment stretch as long as the test. GeoLift() then also reports the
-  matching p-value and returns the placebo effects. With a one-sided
-  `stat_test` the interval is infinite on one side, so it can't be used to
-  declare a multi-cell winner.
+  `method = "block_placebo"`: the model is refitted with blocks of pre-treatment
+  days held out, and an AR(1) model of its daily errors on them gives the
+  interval. Blocks are as long as the test, or a sixth of the pre-treatment
+  period if that is shorter. GeoLift() then also reports the matching p-value and
+  returns the errors and the AR(1) model. With a one-sided `stat_test` the
+  interval is infinite on one side, so it can't be used to declare a multi-cell
+  winner. (Until commit f9b5942 the interval was a t interval on the average
+  errors of test-length blocks.) Refits with `model = "Ridge"`, fixed effects and
+  no covariates use fast C++ code.
 * Conformal intervals no longer end where the search for their ends stops
   (6 times the root mean square of the daily effects). The search goes on until
   an effect is rejected, up to 50 times; if none is, that end is `-Inf` or
@@ -19,7 +23,8 @@ both can be installed. Differences from causewise 3.0.1:
   `DailyConfidenceIntervals`, TRUE by default. FALSE skips the interval and
   p-value of each day, which saves time.
 * GeoLift(), GeoLiftMultiCell() and ASCMExecution() have a new argument,
-  `scale_controls`, FALSE by default. TRUE rescales each control market to the
+  `scale_controls`, FALSE by default in ASCMExecution() and TRUE in the others
+  with `method = "block_placebo"`. TRUE rescales each control market to the
   test markets' average pre-treatment level before fitting. This removes the
   bias from a control mix that is smaller or larger than the test markets, if
   markets grow by similar percentages. Market selection and power calculations

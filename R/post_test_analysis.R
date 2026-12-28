@@ -197,9 +197,9 @@ control_scale_factors <- function(data, treatment_locations, treatment_start_tim
 #' \describe{
 #'          \item{"conformal":}{ Conformal Inference. Defualt.}
 #'          \item{"jackknife+":}{ Jackknife+ (exclusively for stat_test = "Total").}
-#'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-#'          that is as long as the test. Needs a pre-treatment period at least 3 times as
-#'          long as the test. With a one-sided stat_test, the interval is infinite on one side. The p-value
+#'          \item{"block_placebo":}{ Refits the model with blocks of pre-treatment days held out
+#'          and fits an AR(1) model to its errors on them. Needs a pre-treatment period of at
+#'          least 12 days and twice as long as the test. With a one-sided stat_test, the interval is infinite on one side. The p-value
 #'          is then that of the matching t-test, instead of conformal.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
@@ -220,7 +220,8 @@ control_scale_factors <- function(data, treatment_locations, treatment_start_tim
 #' and plots show no daily bands, but GeoLift() can be much faster. The average effect
 #' and its p-value and confidence interval are still computed.
 #' @param scale_controls A logic flag indicating whether to rescale each control market
-#' to the test markets' average pre-treatment level before fitting. Set to FALSE by default.
+#' to the test markets' average pre-treatment level before fitting. By default, TRUE with
+#' method = "block_placebo" and FALSE otherwise.
 #' If the mix of controls is smaller or larger than the test markets, it misses part of
 #' the growth that they share and counts it as lift; rescaling removes this bias if markets
 #' grow by similar percentages. Covariates are not rescaled.
@@ -244,8 +245,10 @@ control_scale_factors <- function(data, treatment_locations, treatment_start_tim
 #'          \item{"ConfidenceIntervals":}{ Flag indicating whether CI will be included.}
 #'          \item{"lower_bound":}{ Lower confidence interval.}
 #'          \item{"upper_bound":}{ Upper confidence interval.}
-#'          \item{"block_placebo":}{ With method = "block_placebo": the placebo effects, their
-#'          root mean square (rms) and the degrees of freedom (df) behind the interval.}
+#'          \item{"block_placebo":}{ With method = "block_placebo": the length of the held-out blocks,
+#'          the model's daily errors on them, and the AR(1) model of these errors: the average
+#'          autocorrelation, and the weight, standard error of the ATT and degrees of freedom
+#'          (df) for each autocorrelation tried.}
 #'          \item{"df_weights":}{ Weight of each control market. With scale_controls = TRUE, the
 #'          weights apply to the rescaled markets, and column scale has the factor of each.}
 #'          }
@@ -286,7 +289,7 @@ GeoLift <- function(Y_id = "Y",
                     conformal_type = "iid",
                     ns = 1000,
                     DailyConfidenceIntervals = TRUE,
-                    scale_controls = FALSE) {
+                    scale_controls = tolower(method) == "block_placebo") {
   use_block_placebo <- ConfidenceIntervals && tolower(method) == "block_placebo"
   if (use_block_placebo) {
     check_block_placebo(treatment_start_time - 1, treatment_end_time - treatment_start_time + 1)
@@ -453,7 +456,7 @@ GeoLift <- function(Y_id = "Y",
   }
 
   if (use_block_placebo) {
-    res$block_placebo <- placebo[c("placebo_effects", "rms", "df")]
+    res$block_placebo <- placebo[setdiff(names(placebo), c("ci", "p_value"))]
   }
 
   class(res) <- c("GeoLift", class(res))
@@ -837,8 +840,8 @@ print.summary.GeoLift <- function(x, ...) {
 #' \describe{
 #'          \item{"conformal":}{ Conformal Inference.}
 #'          \item{"jackknife+":}{ Jackknife+.}
-#'          \item{"block_placebo":}{ Placebo tests on every stretch of the pre-treatment period
-#'          that is as long as the test. Uses `sides` instead of `stat_func`.}
+#'          \item{"block_placebo":}{ AR(1) model of the model's errors on held-out blocks of
+#'          pre-treatment days, see [GeoLift()]. Uses `sides` instead of `stat_func`.}
 #' }
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference.
