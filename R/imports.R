@@ -31,8 +31,6 @@
 #' @importFrom stringr fixed str_count str_replace_all str_split
 #' @importFrom tibble rownames_to_column
 #' @importFrom tidyr pivot_longer pivot_wider
-#' @useDynLib geoliftlocal, .registration = TRUE
-#' @importFrom Rcpp evalCpp
 #' @importFrom utils assignInNamespace combn flush.console head setTxtProgressBar txtProgressBar
 "_PACKAGE"
 

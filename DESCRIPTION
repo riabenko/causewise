@@ -62,15 +62,11 @@ Imports:
     osqp (>= 1.0.0),
     progress,
     purrr,
-    Rcpp,
     rlang,
     scales,
     stringr,
     tibble,
     tidyr
-LinkingTo:
-    Rcpp,
-    RcppArmadillo
 Encoding: UTF-8
 LazyData: true
 Suggests:

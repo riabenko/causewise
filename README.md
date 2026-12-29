@@ -27,9 +27,7 @@ install.packages("remotes")
 remotes::install_github("riabenko/causewise")
 ```
 
-It has some C++ code, so installing it needs a compiler: Xcode's command line
-tools on a Mac, Rtools on Windows. From a clone of this repository, run
-`R CMD INSTALL .` instead.
+From a clone of this repository, run `R CMD INSTALL .` instead.
 
 ## Example
 

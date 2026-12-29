@@ -13,7 +13,7 @@ that both can be installed. Differences from causewise 3.0.1:
   interval is infinite on one side, so it can't be used to declare a multi-cell
   winner. (Until commit f9b5942 the interval was a t interval on the average
   errors of test-length blocks.) Refits with `model = "Ridge"`, fixed effects and
-  no covariates use fast C++ code.
+  no covariates use faster code.
 * Conformal intervals no longer end where the search for their ends stops
   (6 times the root mean square of the daily effects). The search goes on until
   an effect is rejected, up to 50 times; if none is, that end is `-Inf` or

@@ -328,3 +328,26 @@ test_that("synth_qp_matrices() gives OSQP the same input as binding the blocks",
   expect_same(X0[1, , drop = FALSE], diag(5))
   expect_same(X0[, 1, drop = FALSE], diag(1))
 })
+
+test_that("the fast block placebo refits match the package's own fit", {
+  d <- read_test()
+  fit <- function(controls, days) {
+    x <- d[d$location %in% c("chicago", "portland", controls) & d$time <= days, ]
+    x$D <- as.integer(x$location %in% c("chicago", "portland") & x$time > days - 5)
+    suppressMessages(augsynth(Y ~ D,
+      unit = location, time = time, data = x, t_int = days - 4,
+      progfunc = "Ridge", scm = TRUE, fixedeff = TRUE
+    ))
+  }
+  others <- setdiff(unique(d$location), c("chicago", "portland"))
+  # Fewer and more controls than days, and only two
+  for (case in list(list(others[1:8], 45), list(others[1:2], 35), list(others, 35))) {
+    ascm <- fit(case[[1]], case[[2]])
+    wide <- ascm$data
+    fast <- ridge_block_errors(
+      wide$X[wide$trt == 0, , drop = FALSE],
+      colMeans(wide$X[wide$trt == 1, , drop = FALSE]), 5
+    )
+    expect_equal(fast, refit_block_errors(ascm, 5), tolerance = 1e-5)
+  }
+})
